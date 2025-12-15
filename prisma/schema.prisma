@@ -5,11 +5,24 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model Order {
+  id        String   @id @default(uuid())
+  type      String   // e.g., "MARKET"
+  side      String   // e.g., "SELL"
+  tokenIn   String
+  tokenOut  String
+  amount    Float
+  status    String   // e.g., "pending", "confirmed", "failed"
+  txHash    String?
+  price     Float?
+  createdAt DateTime @default(now())
+  logs      String[] // To store routing decisions
 }

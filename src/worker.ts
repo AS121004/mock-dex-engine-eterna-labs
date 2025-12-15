@@ -1,7 +1,8 @@
 import { Worker } from "bullmq";
 import { PrismaClient } from "@prisma/client";
 import { MockDexRouter } from "./services/mockDex";
-import Redis, * as IORedis from "ioredis";
+import Redis from "ioredis"; // Default import for the class
+import type { RedisOptions } from "ioredis"; // Type import
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -17,14 +18,22 @@ const redisHost = process.env.REDIS_HOST || "localhost";
 const redisPort = Number(process.env.REDIS_PORT) || 6379;
 const redisPassword = process.env.REDIS_PASSWORD;
 
-// This configuration object satisfies both the Redis and BullMQ connection types.
-const connectionConfig: IORedis.RedisOptions = {
+// We build the config object dynamically to avoid "undefined" type errors
+const connectionConfig: RedisOptions = {
   host: redisHost,
   port: redisPort,
   maxRetriesPerRequest: null,
-  ...(redisHost.includes("upstash") ? { tls: {} } : {}),
-  ...(redisPassword ? { password: redisPassword } : {}),
 };
+
+// Only add password if it exists (Fixes the "undefined" error)
+if (redisPassword) {
+  connectionConfig.password = redisPassword;
+}
+
+// Only add TLS if connecting to Upstash
+if (redisHost.includes("upstash")) {
+  connectionConfig.tls = {};
+}
 
 // ----------------------------------------------------
 // Redis Connection (for publishing updates)
@@ -100,7 +109,6 @@ export const orderWorker = new Worker(
     }
   },
   {
-    // 💥 FIX HERE: Use the pre-validated connectionConfig object! 💥
     connection: connectionConfig,
     concurrency: 10,
     limiter: { max: 100, duration: 60000 },
